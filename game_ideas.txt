@@ -1,0 +1,487 @@
+# LOST IN THE JUNGLE
+
+### A 2D Pixel-Art Side-Scrolling Platformer
+
+**Engine:** Python 3 + Pygame
+**Visual Style:** Pixel art (hand-drawn sprites)
+**Scope:** Indie / solo-dev realistic
+**Core Theme:** Jungle survival under pressure
+
+---
+
+## 1. High-Level Concept
+
+**Lost in the Jungle** is a 2D side-scrolling platformer where a paratrooper is dropped deep into hostile jungle terrain and must **escape by moving right** through increasingly dangerous environments.
+
+At first, the jungle itself is the enemy: terrain, wildlife, traps, weather.
+Later, human enemies appear, turning the jungle into an active warzone.
+
+The game is **tight, readable, and unforgiving**, but fair. Every death should feel like a mistake the player understands.
+
+---
+
+## 2. Design Philosophy (Critical)
+
+This game is intentionally designed around **what Python + Pygame are good at**:
+
+### We WILL use:
+
+* Tile-based levels
+* Rectangular collision
+* Hand-authored levels
+* Pixel art sprites
+* Simple AI state machines
+* Clear visual telegraphing
+
+### We will NOT use:
+
+* Physics engines
+* Procedural generation
+* Advanced lighting/shaders
+* Pathfinding/navmeshes
+* Large open worlds
+* Complex UI systems
+
+> **Rule:**
+> If a feature cannot be explained with **rectangles, timers, and state machines**, it does not belong in this game.
+
+---
+
+## 3. Core Gameplay Loop
+
+### Moment-to-Moment Loop
+
+1. Move right through jungle terrain
+2. Observe hazards and enemies
+3. React with movement or limited tools
+4. Take damage or succeed
+5. Reach checkpoint
+6. Reach extraction zone (level end)
+
+### Level-to-Level Loop
+
+* Each new level:
+
+  * Introduces **one new mechanic**
+  * Combines it with previous mechanics
+  * Increases timing pressure
+  * Reduces margin for error
+
+---
+
+## 4. Controls (Keyboard-First)
+
+| Action            | Key            |
+| ----------------- | -------------- |
+| Move Left / Right | A / D or ← / → |
+| Jump              | Space          |
+| Crouch / Drop     | S or ↓         |
+| Climb             | W or ↑         |
+| Attack (Knife)    | J              |
+| Use Item          | K              |
+| Sprint (optional) | Shift          |
+| Pause             | Esc            |
+
+---
+
+## 5. Visual Style & Rendering (Pixel Art)
+
+### Art Style
+
+* Pixel art
+* Limited palette
+* Strong silhouettes
+* Readable hazards
+
+### Resolution Strategy (IMPORTANT)
+
+* Internal render resolution: **320×180**
+* Display scaled to **960×540** (3× scale)
+
+### Rendering Pipeline
+
+1. Draw everything to a low-res `render_surface`
+2. Scale once per frame to the screen
+3. Blit to display
+
+This guarantees:
+
+* Crisp pixels
+* No blurring
+* Consistent art scale
+
+---
+
+## 6. Sprite & Animation System
+
+### Sprite Rules
+
+* One sprite sheet per entity
+* Consistent frame sizes
+* No per-frame scaling or rotation
+
+### Player Sprite
+
+* Size: **32×32**
+* Animations:
+
+  * Idle (2–3)
+  * Run (4–6)
+  * Jump (1)
+  * Fall (1)
+  * Climb (2)
+  * Hurt (1)
+  * Death (2–3)
+
+Sprites face right by default; flip for left.
+
+### Animation System
+
+Animations are:
+
+* List of frames
+* Frame duration
+* Loop flag
+
+No interpolation. Just frame stepping.
+
+---
+
+## 7. World Structure (Tile-Based)
+
+### Tile Grid
+
+* Tile size: **16×16** or **32×32**
+* Level defined as ASCII or CSV
+
+Example:
+
+```text
+########################
+#......................#
+#......S...............#
+#....####..............#
+#......................#
+########################
+```
+
+### Tile Types
+
+| Symbol | Meaning      |
+| ------ | ------------ |
+| `#`    | Solid ground |
+| `.`    | Empty        |
+| `S`    | Spikes       |
+| `M`    | Mud          |
+| `Q`    | Quicksand    |
+| `W`    | Water        |
+| `L`    | Ladder       |
+| `C`    | Checkpoint   |
+| `E`    | Exit         |
+
+Each tile defines:
+
+* Collision
+* Damage
+* Special effects
+
+---
+
+## 8. Player Movement System (Custom Physics)
+
+### Physics Model
+
+No physics engine. Manual movement.
+
+**Player has:**
+
+* Position (x, y)
+* Velocity (vx, vy)
+* Acceleration
+* State flags
+
+### Movement Features
+
+* Gravity
+* Max fall speed
+* Horizontal acceleration & friction
+* Jump buffer
+* Coyote time
+* Variable jump height
+
+### Player States
+
+```
+IDLE
+RUN
+JUMP
+FALL
+CLIMB
+STUCK
+HURT
+DEAD
+```
+
+State controls:
+
+* Input handling
+* Animation
+* Physics behavior
+
+---
+
+## 9. Camera System
+
+* Camera follows player
+* Horizontal look-ahead to the right
+* Vertical clamp
+* No rotation or zoom
+
+Camera offset is applied during rendering, not physics.
+
+---
+
+## 10. Health, Damage, and Status Effects
+
+### Health
+
+* Player HP: **3–5 hearts**
+
+### Damage Sources
+
+* Spikes
+* Wildlife
+* Bullets
+* Explosions
+* Falling
+
+### Status Effects (Timer-Based)
+
+| Effect | Behavior         |
+| ------ | ---------------- |
+| Poison | Periodic damage  |
+| Bleed  | Slow + damage    |
+| Stuck  | Reduced movement |
+
+All effects are:
+
+* Simple timers
+* Updated per frame
+* Shown in HUD
+
+---
+
+## 11. Jungle Hazards (Vietnam-Inspired)
+
+### Terrain Hazards
+
+* Spike pits
+* Mud (slow)
+* Quicksand (sink + escape)
+* Crumbling logs
+
+### Flora Hazards
+
+* Thorn vines
+* Poison plants
+* Falling coconuts / fruit
+
+### Wildlife Hazards
+
+* Snakes (idle → strike → cooldown)
+* Boars (triggered charge)
+* Insect swarms (temporary chase)
+
+### Traps
+
+* Punji traps (hidden spikes)
+* Tripwires
+* Swinging log traps
+
+All hazards are implemented as:
+
+* Rectangles
+* Timers
+* State machines
+
+---
+
+## 12. Enemies & AI
+
+### Enemy Architecture
+
+* Base Enemy class
+* Simple state machine
+
+### AI States
+
+```
+IDLE
+PATROL
+ALERT
+ATTACK
+COOLDOWN
+DEAD
+```
+
+### Enemy Types
+
+* Snake
+* Boar
+* Soldier (patrol + shoot)
+* Grenadier (late game)
+
+### Vision System
+
+* Distance check
+* Direction check
+* Line-of-sight raycast
+
+No pathfinding.
+
+---
+
+## 13. Player Tools & Items
+
+### Tools
+
+* **Knife** (default)
+
+  * Short range
+  * Cuts vines
+  * Frees from leeches
+
+### Items
+
+| Item     | Effect              |
+| -------- | ------------------- |
+| Bandage  | Stop bleeding       |
+| Antidote | Cure poison         |
+| Ration   | Restore HP          |
+| Ammo     | For gun (late game) |
+
+Items are pickups with immediate effects.
+
+---
+
+## 14. Level Progression Plan
+
+### Level 1 – Landing Zone
+
+* Flat terrain
+* Spike pit
+* Snake
+* Teaches movement
+
+### Level 2 – Riverbank
+
+* Water slowdown
+* Leeches
+* Jump timing
+
+### Level 3 – Rice Paddies
+
+* Narrow platforms
+* Mud
+* Falling hazards
+
+### Level 4 – Trapline
+
+* Punji traps
+* Tripwires
+
+### Level 5 – First Contact
+
+* Soldiers introduced
+* Tall grass concealment
+
+Later levels aggressively combine hazards.
+
+---
+
+## 15. Checkpoints & Respawn
+
+* Checkpoints store:
+
+  * Player position
+  * Health
+* On death:
+
+  * Fade out
+  * Reset enemies
+  * Respawn player
+
+---
+
+## 16. UI & Feedback
+
+### HUD
+
+* Hearts
+* Status icons
+* Ammo (if applicable)
+
+### Feedback
+
+* Screen shake (light)
+* Sprite flash on hit
+* Strong sound cues
+
+---
+
+## 17. File Structure (Recommended)
+
+```text
+main.py
+settings.py
+game.py
+level.py
+player.py
+enemy.py
+hazard.py
+tilemap.py
+camera.py
+ui.py
+assets/
+  sprites/
+  tiles/
+  sounds/
+```
+
+---
+
+## 18. Performance Guidelines
+
+* Use `pygame.sprite.Group`
+* Avoid per-pixel collision
+* Pool common objects
+* Cap enemy count
+* Avoid heavy per-frame allocations
+
+---
+
+## 19. MVP Build Plan (CRITICAL)
+
+### MVP Requirements
+
+* Player movement feels good
+* Tile collision
+* One hazard (spikes)
+* One enemy (snake)
+* One level
+* One checkpoint
+
+If MVP is not fun, **stop and redesign movement**.
+
+---
+
+## 20. Final Scope Rule
+
+> If a feature requires:
+>
+> * Complex math
+> * New libraries
+> * More than 2 days to prototype
+>
+> **Cut it.**
+
