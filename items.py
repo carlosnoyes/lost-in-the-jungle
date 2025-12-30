@@ -80,7 +80,10 @@ class Ration(Item):
         self.heal_amount = heal_amount
 
     def _apply_effect(self, player):
-        player.health = min(player.max_health, player.health + self.heal_amount)
+        if hasattr(player, 'heal'):
+            player.heal(self.heal_amount)
+        else:
+            player.health = min(player.max_health, player.health + self.heal_amount)
 
     def _draw_item(self, surface, x, y):
         # Brown ration box
@@ -144,7 +147,10 @@ class HealthPack(Item):
         super().__init__(pos, (14, 14))
 
     def _apply_effect(self, player):
-        player.health = player.max_health
+        if hasattr(player, 'heal'):
+            player.heal(player.max_health)
+        else:
+            player.health = player.max_health
 
     def _draw_item(self, surface, x, y):
         # White box with red cross

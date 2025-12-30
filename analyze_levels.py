@@ -2,12 +2,17 @@
 Analyze level completability based on player physics.
 """
 
-# Player physics from settings
-PLAYER_SPEED = 1.6
-PLAYER_RUN_SPEED = 2.2
-GRAVITY = 0.35
-JUMP_SPEED = -5.5
-TILE_SIZE = 16
+from settings import (
+    GRAVITY,
+    JUMP_SPEED,
+    LEVELS,
+    PLAYER_RUN_SPEED,
+    PLAYER_SPEED,
+    TILE_SIZE,
+)
+
+PLAYER_HEIGHT_TILES = 2
+SOLID_TILES = {"#", "P"}
 
 # Calculate max jump height
 # v^2 = u^2 + 2as, where final velocity = 0 at peak
@@ -47,11 +52,10 @@ print(f"- Horizontal gaps of 3-4 tiles: Medium (requires running)")
 print(f"- Horizontal gaps of 5+ tiles: IMPOSSIBLE")
 print(f"- Vertical gaps of 1-3 tiles up: Easy")
 print(f"- Vertical gaps of 4+ tiles up: IMPOSSIBLE")
+print(f"- Minimum headroom: {PLAYER_HEIGHT_TILES} tiles (1-tile tunnels are IMPOSSIBLE)")
 print()
 
 # Now analyze each level
-from settings import LEVELS
-
 def analyze_level(level_map, level_num):
     """Analyze a level for potential issues."""
     print(f"\nLEVEL {level_num} ANALYSIS")
@@ -87,25 +91,25 @@ def analyze_level(level_map, level_num):
         x = 0
         while x < len(row):
             # Find solid tiles
-            if row[x] == '#':
+            if row[x] in SOLID_TILES:
                 # Look ahead for gaps
                 solid_start = x
                 x += 1
-                while x < len(row) and row[x] == '#':
+                while x < len(row) and row[x] in SOLID_TILES:
                     x += 1
 
                 # Now we're at the end of solid ground, check gap
                 if x < len(row):
                     gap_start = x
                     gap_size = 0
-                    while x < len(row) and row[x] not in ['#', 'L', 'P']:
+                    while x < len(row) and row[x] not in SOLID_TILES and row[x] != 'L':
                         gap_size += 1
                         x += 1
 
                     # Check if there's solid ground after gap
-                    if x < len(row) and row[x] in ['#', 'P']:
+                    if x < len(row) and row[x] in SOLID_TILES:
                         # Check vertical alignment
-                        same_height = row[x] == '#' or row[x] == 'P'
+                        same_height = row[x] in SOLID_TILES
 
                         if gap_size >= 5:
                             issues.append(
@@ -137,20 +141,32 @@ def analyze_level(level_map, level_num):
         for y in range(len(level_map) - 1):
             if x < len(level_map[y]):
                 tile = level_map[y][x]
-                if tile == '#' or tile == 'P':
+                if tile in SOLID_TILES:
                     # Check if there's a platform above
                     gap_size = 0
                     check_y = y - 1
-                    while check_y >= 0 and x < len(level_map[check_y]) and level_map[check_y][x] not in ['#', 'L']:
+                    while check_y >= 0 and x < len(level_map[check_y]) and level_map[check_y][x] not in SOLID_TILES and level_map[check_y][x] != 'L':
                         gap_size += 1
                         check_y -= 1
 
-                    if check_y >= 0 and x < len(level_map[check_y]) and level_map[check_y][x] == '#':
+                    if check_y >= 0 and x < len(level_map[check_y]) and level_map[check_y][x] in SOLID_TILES:
                         if gap_size >= 4:
                             issues.append(
                                 f"Column {x+1}, lines {check_y+1}-{y+1}: "
                                 f"Vertical gap of {gap_size} tiles - TOO HIGH TO JUMP"
                             )
+
+    # Check for 1-tile-high tunnels (player is 2 tiles tall)
+    for y in range(2, len(level_map)):
+        row = level_map[y]
+        for x, tile in enumerate(row):
+            if tile in SOLID_TILES:
+                if x < len(level_map[y - 1]) and x < len(level_map[y - 2]):
+                    if level_map[y - 1][x] not in SOLID_TILES and level_map[y - 2][x] in SOLID_TILES:
+                        issues.append(
+                            f"Line {y+1}, col {x+1}: "
+                            "1-tile clearance under ceiling - player is 2 tiles tall"
+                        )
 
     if issues:
         print("\nISSUES FOUND:")

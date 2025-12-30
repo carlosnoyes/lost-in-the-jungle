@@ -226,7 +226,7 @@ class Game:
                 self.sound.play("hurt")
 
             # Update level (enemies, hazards, items)
-            self.level.update(self.player, self.particles)
+            self.level.update(dt, self.player, self.particles)
 
             # Check for death
             if self.player.health <= 0:
@@ -315,8 +315,8 @@ class Game:
 
         # Controls info
         self._draw_text("WASD / Arrows - Move", RENDER_WIDTH // 2, 150, (100, 100, 80))
-        self._draw_text("SPACE - Jump", RENDER_WIDTH // 2, 160, (100, 100, 80))
-        self._draw_text("J - Attack", RENDER_WIDTH // 2, 170, (100, 100, 80))
+        self._draw_text("SPACE - Jump  |  SHIFT - Run", RENDER_WIDTH // 2, 160, (100, 100, 80))
+        self._draw_text("J - Attack  |  ESC - Pause", RENDER_WIDTH // 2, 170, (100, 100, 80))
 
     def _render_level_select(self):
         self.render_surface.fill((15, 25, 20))

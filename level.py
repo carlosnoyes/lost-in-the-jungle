@@ -2,7 +2,7 @@ import pygame
 
 from settings import TILE_SIZE
 from hazard import Mud, Quicksand, CrumblingPlatform, Ladder, PoisonPlant, FallingCoconut, SwingingLog
-from enemy import Snake, Boar, InsectSwarm
+from enemy import Snake, Boar, InsectSwarm, Soldier
 from items import Bandage, Antidote, Ration, HealthPack, Dogtag
 
 
@@ -67,6 +67,8 @@ class Level:
                     self.enemies.append(Boar(pos))
                 elif char == "i":
                     self.enemies.append(InsectSwarm(pos))
+                elif char == "g":  # 'g' for guard/soldier
+                    self.enemies.append(Soldier(pos))
                 # Items
                 elif char == "!":
                     self.items.append(Bandage(pos))
@@ -92,7 +94,8 @@ class Level:
                 rects.append(collision)
         return rects
 
-    def update(self, player, particles=None):
+    def update(self, dt, player, particles=None):
+        """Update all level entities."""
         # Spike damage
         if self.spike_rects and player.invuln_timer <= 0:
             for rect in self.spike_rects:
@@ -113,27 +116,29 @@ class Level:
 
         # Update hazards
         for hazard in self.hazards:
-            hazard.update(player.vel.x if hasattr(player, 'vel') else 0, player)
+            hazard.update(dt, player)
 
         # Update crumbling platforms
         for platform in self.crumbling_platforms:
-            platform.update(player.vel.x if hasattr(player, 'vel') else 0, player)
+            platform.update(dt, player)
 
         # Update enemies
         enemies_to_remove = []
         attack_rect = player.get_attack_rect()
 
         for enemy in self.enemies:
-            should_remove = enemy.update(player.vel.x if hasattr(player, 'vel') else 0, player, self.solid_rects)
+            should_remove = enemy.update(dt, player, self.solid_rects)
             if should_remove:
                 enemies_to_remove.append(enemy)
 
-            # Check player attack hitting enemy
+            # Check player attack hitting enemy - prevent hitting same enemy multiple times
             if attack_rect and not enemy.dead:
                 if attack_rect.colliderect(enemy.rect):
-                    enemy.take_damage()
-                    if particles:
-                        particles.spawn_blood(enemy.rect.centerx, enemy.rect.centery)
+                    if id(enemy) not in player.attack_hit_enemies:
+                        enemy.take_damage(1, player.rect.centerx)
+                        player.attack_hit_enemies.add(id(enemy))
+                        if particles:
+                            particles.spawn_blood(enemy.rect.centerx, enemy.rect.centery)
 
         for enemy in enemies_to_remove:
             self.enemies.remove(enemy)
@@ -141,7 +146,7 @@ class Level:
         # Update items
         items_to_remove = []
         for item in self.items:
-            if item.update(player.vel.x if hasattr(player, 'vel') else 0, player):
+            if item.update(dt, player):
                 items_to_remove.append(item)
 
         for item in items_to_remove:

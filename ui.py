@@ -7,9 +7,39 @@ class HUD:
 
     def __init__(self):
         self.font = pygame.font.Font(None, 16)  # Use built-in font
-        self.heart_full = self._create_heart(True)
-        self.heart_empty = self._create_heart(False)
-        self.status_icons = self._create_status_icons()
+        self.heart_full = self._load_or_create_heart(True)
+        self.heart_empty = self._load_or_create_heart(False)
+        self.status_icons = self._load_or_create_status_icons()
+
+    def _load_or_create_heart(self, filled):
+        """Try to load heart sprite, fall back to creating one."""
+        filename = 'assets/sprites/heart_full.png' if filled else 'assets/sprites/heart_empty.png'
+        try:
+            return pygame.image.load(filename).convert_alpha()
+        except Exception:
+            return self._create_heart(filled)
+
+    def _load_or_create_status_icons(self):
+        """Try to load status icons, fall back to creating them."""
+        icons = {}
+        try:
+            icons['poison'] = pygame.image.load('assets/sprites/poison_icon.png').convert_alpha()
+        except Exception:
+            icons['poison'] = self._create_status_icon('poison')
+        try:
+            icons['bleed'] = pygame.image.load('assets/sprites/bleed_icon.png').convert_alpha()
+        except Exception:
+            icons['bleed'] = self._create_status_icon('bleed')
+        return icons
+
+    def _create_status_icon(self, icon_type):
+        """Create a status icon."""
+        surface = pygame.Surface((10, 10), pygame.SRCALPHA)
+        if icon_type == 'poison':
+            pygame.draw.circle(surface, (100, 180, 70), (5, 5), 4)
+        elif icon_type == 'bleed':
+            pygame.draw.polygon(surface, (180, 50, 50), [(5, 1), (8, 6), (5, 9), (2, 6)])
+        return surface
 
     def _create_heart(self, filled):
         """Create a pixel heart sprite."""
